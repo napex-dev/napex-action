@@ -1,0 +1,28 @@
+name: Bug report
+description: The Action does not install, run or report as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: step
+    attributes:
+      label: The step in your workflow
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: The log of the step
+      description: Leave out code and names from a private org.
+      render: text
+  - type: input
+    id: runner
+    attributes:
+      label: Runner
+      placeholder: ubuntu-latest

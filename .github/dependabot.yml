@@ -1,0 +1,10 @@
+# Keeps the pinned commits of the actions current, in action.yml and in the workflows.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

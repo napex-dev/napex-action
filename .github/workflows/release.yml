@@ -1,0 +1,50 @@
+# A pushed tag such as v1.2.3 runs CI on that commit, makes a GitHub release and moves v1 to it.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+# One at a time, so two releases do not both move v1.
+concurrency:
+  group: release
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Release and move the major tag
+    needs: ci
+    if: github.repository == 'napex-dev/napex-action'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Make the release
+        run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+      # A fix to an older minor version leaves v1 where it is.
+      - name: Point the major tag at the highest version
+        run: |
+          major=${GITHUB_REF_NAME%%.*}
+          highest=$(git tag --list "$major.*.*" --sort=-version:refname | head -n 1)
+          if [ "$highest" != "$GITHUB_REF_NAME" ]; then
+            echo "$major stays at $highest"
+            exit 0
+          fi
+          sha=$(git rev-parse HEAD)
+          if git rev-parse --quiet --verify "refs/tags/$major" > /dev/null; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$major" -f sha="$sha" -F force=true
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$major" -f sha="$sha"
+          fi

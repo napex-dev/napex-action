@@ -1,0 +1,158 @@
+# The scripts' own tests, and the Action itself on small projects that pass, fail and stop at a Gap. The ruleset of main
+# requires the one check "CI passed". It also runs each week, because `latest` of @napex/cli changes without a commit here.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  workflow_call:
+
+# All the Action needs, and all it is given.
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: Tests of the scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm test
+
+  passing:
+    name: A project that passes (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: napex
+        uses: ./
+        with:
+          working-directory: test/projects/passing
+      - name: The outputs name the two files
+        shell: bash
+        env:
+          JUNIT: ${{ steps.napex.outputs.junit }}
+          LCOV: ${{ steps.napex.outputs.lcov }}
+        run: |
+          grep 'name="addsVat"' "$JUNIT"
+          grep 'SF:force-app/Invoice.cls' "$LCOV"
+
+  failing:
+    name: A project that fails (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: napex
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: test/projects/failing
+      - name: The step failed, and its files were written first
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.napex.outcome }}
+          JUNIT: ${{ steps.napex.outputs.junit }}
+          LCOV: ${{ steps.napex.outputs.lcov }}
+        run: |
+          [ "$OUTCOME" = failure ]
+          grep 'This test fails on purpose' "$JUNIT"
+          grep 'SF:force-app/Invoice.cls' "$LCOV"
+
+  # The version is pinned: a later Napex may have built what the project's test stops at.
+  gaps:
+    name: A project with a Gap
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: refused
+        continue-on-error: true
+        uses: ./
+        with:
+          version: 0.1.1
+          working-directory: test/projects/gaps
+      - id: allowed
+        uses: ./
+        with:
+          version: 0.1.1
+          args: --all --allow-gaps
+          working-directory: test/projects/gaps
+      - name: A Gap fails the step unless it is allowed
+        env:
+          REFUSED: ${{ steps.refused.outcome }}
+          JUNIT: ${{ steps.allowed.outputs.junit }}
+        run: |
+          [ "$REFUSED" = failure ]
+          grep '<skipped .*type="Gap"' "$JUNIT"
+
+  inputs:
+    name: Inputs are data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        continue-on-error: true
+        uses: ./
+        with:
+          version: latest"; touch "$GITHUB_WORKSPACE/ran"; "
+      - id: args
+        continue-on-error: true
+        uses: ./
+        with:
+          args: $(touch "$GITHUB_WORKSPACE/ran") "; touch $GITHUB_WORKSPACE/ran; "
+          working-directory: test/projects/passing
+      - id: folder
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: $(touch "$GITHUB_WORKSPACE/ran")
+      - name: Each was refused, and none ran as code
+        env:
+          OUTCOMES: ${{ steps.version.outcome }} ${{ steps.args.outcome }} ${{ steps.folder.outcome }}
+        run: |
+          [ "$OUTCOMES" = "failure failure failure" ]
+          [ ! -e "$GITHUB_WORKSPACE/ran" ]
+
+  passed:
+    name: CI passed
+    needs: [scripts, passing, failing, gaps, inputs]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "success success success success success" ]

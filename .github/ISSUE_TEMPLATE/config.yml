@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A test gives another result than in the org, or stops with "not implemented"
+    url: https://github.com/napex-dev/napex/issues
+    about: That is Napex itself, not the Action. Please report it in the napex repository.
+  - name: A security problem
+    url: https://github.com/napex-dev/napex-action/security/advisories/new
+    about: Report it privately.

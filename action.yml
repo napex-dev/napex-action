@@ -1,0 +1,59 @@
+name: Napex Apex tests
+description: Run Salesforce Apex tests with Napex. No org, no login and no secrets. Writes JUnit and LCOV files and a job summary.
+author: Napex
+
+branding:
+  icon: zap
+  color: green
+
+inputs:
+  version:
+    description: The version of @napex/cli to install, such as 0.1.1. Name one, so that a new release cannot turn a pull request red.
+    default: latest
+  args:
+    description: What to give `napex test`. Quotes group words, as in a shell, and nothing is expanded.
+    default: --all
+  working-directory:
+    description: The folder of the Salesforce project (sfdx-project.json), from the root of the workspace.
+    default: .
+
+outputs:
+  junit:
+    description: The path of the JUnit file with the test results. Empty when Napex wrote none.
+    value: ${{ steps.test.outputs.junit }}
+  lcov:
+    description: The path of the LCOV file with the line coverage. Empty when Napex wrote none.
+    value: ${{ steps.test.outputs.lcov }}
+
+# Inputs reach the scripts as environment variables only: an expression inside `run` would be pasted into the script as code.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 26
+        package-manager-cache: false
+
+    # A folder of its own, so the project's files and its node_modules are not touched.
+    - name: Install Napex
+      id: install
+      shell: bash
+      env:
+        NAPEX_VERSION: ${{ inputs.version }}
+      run: |
+        if [[ ! "$NAPEX_VERSION" =~ ^[\^~]?[0-9A-Za-z][0-9A-Za-z.+-]*$ ]]; then
+          echo "::error title=Napex::The input 'version' is not a version of @napex/cli, such as 0.1.1 or latest."
+          exit 1
+        fi
+        folder=$(mktemp -d "$RUNNER_TEMP/napex-XXXXXX")
+        npm install --prefix "$folder" "@napex/cli@$NAPEX_VERSION" --omit=optional --ignore-scripts --no-audit --no-fund
+        echo "folder=$folder" >> "$GITHUB_OUTPUT"
+
+    - name: Run the tests
+      id: test
+      shell: bash
+      env:
+        NAPEX_FOLDER: ${{ steps.install.outputs.folder }}
+        NAPEX_ARGS: ${{ inputs.args }}
+        NAPEX_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      run: node "$GITHUB_ACTION_PATH/src/main.mjs"
