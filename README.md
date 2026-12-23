@@ -111,7 +111,7 @@ The org's settings are flags. They can also stand in a [`.napexrc`](https://gith
 
 ## Good to know
 
-- **Runners.** It is tested on GitHub's Linux, Windows and macOS runners. A self-hosted runner needs `bash`.
+- **Runners.** It is tested on GitHub's Linux and Windows runners. A self-hosted runner needs `bash`.
 - **Node.js.** The Action sets up Node.js 26, and later steps in the same job get it too. If they need another version, run `actions/setup-node` after this Action.
 - **Your files.** Napex and the reports go in the runner's temporary folder. Nothing in your checkout changes.
 - **Versions.** `@v1` is the latest 1.x release of the Action. Tags such as `@v1.0.0` never move. The version of the Action and the `version` of Napex are separate.
