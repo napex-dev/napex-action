@@ -17,7 +17,7 @@
 
 [Napex](https://github.com/napex-dev/napex) runs Apex and its tests in memory, without a deploy. This Action installs it, runs your tests, and shows failures and coverage on the page of the workflow run.
 
-Napex is pre-alpha and does not cover all of Apex yet: [what it covers](https://github.com/napex-dev/napex/blob/main/docs/coverage.md).
+Napex is pre-alpha and does not cover all of Apex yet: [what it covers](https://napex.dev/reference/compatibility).
 
 ## Usage
 
@@ -47,7 +47,7 @@ Name a `version`, so that a new release of Napex cannot turn a pull request red.
 | Input | Default | What it is |
 | --- | --- | --- |
 | `version` | `latest` | The version of [`@napex/cli`](https://www.npmjs.com/package/@napex/cli) to install |
-| `args` | `--all` | What to give [`napex test`](https://github.com/napex-dev/napex/blob/main/docs/cli.md). Your value replaces `--all` |
+| `args` | `--all` | What to give [`napex test`](https://napex.dev/reference/cli/test). Your value replaces `--all` |
 | `working-directory` | `.` | The folder of the Salesforce project, when it is not the root of the repository |
 
 Quotes in `args` group words, as in a shell, but nothing is expanded: `$HOME` and `*` stay as they are. Leave out `--junit` and `--lcov`, which the Action adds itself.
@@ -101,7 +101,7 @@ A Gap is something Napex cannot run yet: the test stops with `not implemented: <
 
 ### Set the org's settings
 
-The org's settings are flags. They can also stand in a [`.napexrc`](https://github.com/napex-dev/napex/blob/main/docs/configuration.md) in your project, and then your own machine and CI use the same ones.
+The org's settings are flags. They can also stand in a [`.napexrc`](https://napex.dev/reference/configuration#napexrc) in your project, and then your own machine and CI use the same ones.
 
 ```yaml
         with:
