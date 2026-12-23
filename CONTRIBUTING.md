@@ -18,7 +18,7 @@ The scripts have no dependencies and no build step: what is in the repository is
 ## Making a change
 
 1. Run `npm test`. It needs Node.js 24 or newer and no install.
-2. Open a pull request. CI runs the Action on Linux, Windows and macOS, and the pull request can merge when `CI passed` is green.
+2. Open a pull request. CI runs the Action on Linux and Windows, and the pull request can merge when `CI passed` is green.
 
 Never pass an input to a script with `${{ }}` inside `run`. Give it as an environment variable.
 
